@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <!--
+    Как пользоваться:
+    1. Сохрани этот файл как index.html на компьютер.
+    2. Открой его в браузере (Chrome, Safari и т.п.).
+    3. Отмечай галочками свои ачивки в течение дня.
+    4. Вверху видны "Очки за сегодня" и "Всего очков".
+    5. Кнопка "Начать новый день" обнуляет галочки и итоги дня,
+       добавляя сегодняшние очки в "Всего очков".
+    Всё хранится в localStorage браузера, прогресс не пропадает.
+  -->
+  <meta charset="UTF-8">
+  <title>Мои маленькие победы</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f4f5f7;
+      color: #222;
+    }
+    .app {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.4rem;
+    }
+    .date {
+      font-size: 0.95rem;
+      opacity: 0.8;
+    }
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    .stat-card {
+      background: #fff;
+      border-radius: 8px;
+      padding: 8px 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      font-size: 0.9rem;
+      min-width: 140px;
+    }
+    .stat-label {
+      font-size: 0.8rem;
+      opacity: 0.8;
+    }
+    .stat-value {
+      font-size: 1.2rem;
+      font-weight: 600;
+    }
+    button {
+      border-radius: 6px;
+      border: none;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      background: #1976d2;
+      color: #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+      transition: background 0.15s ease, transform 0.05s ease;
+      white-space: nowrap;
+    }
+    button:hover {
+      background: #145ca4;
+    }
+    button:active {
+      transform: scale(0.97);
+    }
+    .section {
+      background: #fff;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .section-title {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+    .section-subtitle {
+      margin: 0 0 8px;
+      font-size: 0.86rem;
+      opacity: 0.8;
+    }
+    .achievements-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    label.achievement-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+    }
+    .custom-add {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+    .custom-add input[type="text"] {
+      flex: 1;
+      min-width: 140px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid #d0d4dc;
+      font-size: 0.9rem;
+    }
+    .custom-list {
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 60px;
+      resize: vertical;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid #d0d4dc;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+    .footer-note {
+      font-size: 0.8rem;
+      opacity: 0.7;
+      margin-top: 4px;
+    }
+    @media (max-width: 600px) {
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .stats {
+        width: 100%;
+      }
+      .stat-card {
+        flex: 1 1 auto;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>Мои маленькие победы</h1>
+      <div class="date" id="current-date"></div>
+    </div>
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-label">Очки за сегодня</div>
+        <div class="stat-value" id="today-score">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Всего очков</div>
+        <div class="stat-value" id="total-score">0</div>
+      </div>
+      <button id="new-day-btn">Начать новый день</button>
+    </div>
+  </header>
+
+  <!-- Утро -->
+  <section class="section">
+    <h2 class="section-title">Утро — стартовые победы</h2>
+    <p class="section-subtitle">Три галочки, которые запускают день и дают ощущение, что ты уже победил.</p>
+    <div class="achievements-group">
+      <label class="achievement-label">
+        <input type="checkbox" class="achievement" id="morning-wakeup">
+        Проснулся и поднялся вовремя
+      </label>
+      <label class="achievement-label">
+        <input type="checkbox" class="achievement" id="morning-walk">
+        Вышел на прогулку / тренировку
+      </label>
+      <label class="achievement-label">
+        <input type="checkbox" class="achievement" id="morning-insight">
+        Зафиксировал одну мысль / инсайт утра
+      </label>
+    </div>
+  </section>
+
+  <!-- Коучинг -->
+  <section class="section">
+    <h2 class="section-title">Коучинг</h2>
+    <p class="section-subtitle">Шаги к профессии: теория, практика, разборы.</p>
+    <div class="achievements-group">
+      <label class="achievement-label">
+        <input type="checkbox" class="achievement" id="coaching-lesson">
+        Сделал минимум один шаг в обучении (урок/конспект/упражнение)
+      </label>
+      <label class="achievement-label">
+        <input type="checkbox" class="achievement" id="coaching-practice">
+        Любая практика: вопрос, упражнение, мини-сессия
+      </label>
+    </div>
+    <div class="custom-add">
+      <input type="text" id="coaching-custom-input" placeholder="Своя ачивка коучинга на сегодня">
+      <button type="button" class="add-custom-btn" data-section="coaching">Добавить</button>
+    </div>
+    <div class="custom-list" data-section="coaching"></div>
+  </section>
+
+  <!-- Продакшн -->
+  <section class="section">
+    <h2 class="section-title">Продакшн / сайт / портфолио</h2>
+    <p class="section-subtitle">Маленькие кирпичики системы.</p>
+    <div class="achievements-group">
+      <label class="achievement-label">
+        <input type="checkbox" class="achievement" id="prod-site">
+        Сделал один конкретный шаг по сайту/упаковке
+      </label>
+      <label class="achievement-label">
+        <input type="checkbox" class="achievement" id="prod-portfolio">
+        Добавил/оформил один элемент портфолио
+      </label>
+    </div>
+    <div class="custom-add">
+      <input type="text" id="prod-custom-input" placeholder="Своя ачивка по продакшну">
+      <button type="button" class="add-custom-btn" data-section="prod">Добавить</button>
+    </div>
+    <div class="custom-list" data-section="prod"></div>
+  </section>
+
+  <!-- Камера / Дрон -->
+  <section class="section">
+    <h2 class="section-title">Камера / дрон</h2>
+    <p class="section-subtitle">Практика, из которой родится свобода в путешествиях.</p>
+    <div class="achievements-group">
+      <label class="achievement-label">
+        <input type="checkbox" class="achievement" id="cam-practice">
+        Потренировался с камерой (экшн-камера, кадры, композиция)
+      </label>
+      <label class="achievement-label">
+        <input type="checkbox" class="achievement" id="drone-practice">
+        Полёты на дроне или в симуляторе
+      </label>
+    </div>
+    <div class="custom-add">
+      <input type="text" id="cam-custom-input" placeholder="Своя ачивка по камере/дрону">
+      <button type="button" class="add-custom-btn" data-section="cam">Добавить</button>
+    </div>
+    <div class="custom-list" data-section="cam"></div>
+  </section>
+
+  <!-- Коммуникации -->
+  <section class="section">
+    <h2 class="section-title">Коммуникации / сеть контактов</h2>
+    <p class="section-subtitle">Каждое сообщение — кирпичик в будущих клиентах и партнёрах.</p>
+    <div class="achievements-group">
+      <label class="achievement-label">
+        <input type="checkbox" class="achievement" id="comm-messages">
+        Написал минимум 10–20 людям (касания, диалоги)
+      </label>
+      <label class="achievement-label">
+        <input type="checkbox" class="achievement" id="comm-crm">
+        Обновил/записал контакты в свою базу
+      </label>
+    </div>
+    <div class="custom-add">
+      <input type="text" id="comm-custom-input" placeholder="Своя ачивка по коммуникациям">
+      <button type="button" class="add-custom-btn" data-section="comm">Добавить</button>
+    </div>
+    <div class="custom-list" data-section="comm"></div>
+  </section>
+
+  <!-- Путешествия -->
+  <section class="section">
+    <h2 class="section-title">Проект путешествий</h2>
+    <p class="section-subtitle">Потихоньку строю направление, которое выстрелит дальше.</p>
+    <div class="achievements-group">
+      <label class="achievement-label">
+        <input type="checkbox" class="achievement" id="travel-route">
+        Сделал один шаг по маршрутам / идеям путешествий
+      </label>
+      <label class="achievement-label">
+        <input type="checkbox" class="achievement" id="travel-research">
+        Изучил место/локацию/формат для будущей экспедиции
+      </label>
+    </div>
+    <div class="custom-add">
+      <input type="text" id="travel-custom-input" placeholder="Своя ачивка по путешествиям">
+      <button type="button" class="add-custom-btn" data-section="travel">Добавить</button>
+    </div>
+    <div class="custom-list" data-section="travel"></div>
+  </section>
+
+  <!-- Итоги дня -->
+  <section class="section">
+    <h2 class="section-title">Итоги дня</h2>
+    <p class="section-subtitle">Можно заполнить днём, не обязательно вечером.</p>
+
+    <label class="section-subtitle" for="wins-text">3 победы дня (что получилось):</label>
+    <textarea id="wins-text" placeholder="Коротко: что сегодня получилось, чем доволен."></textarea>
+
+    <label class="section-subtitle" for="power-text">Одна новая сила:</label>
+    <textarea id="power-text" placeholder="Чему я сегодня научился, что во мне стало сильнее."></textarea>
+
+    <label class="section-subtitle" for="tomorrow-text">Одна фраза про завтра:</label>
+    <textarea id="tomorrow-text" placeholder="Например: «Завтра я сделаю ещё один маленький шаг в свою свободу»"></textarea>
+
+    <div class="footer-note">
+      Всё автоматически сохраняется. Можно закрывать вкладку в любой момент.
+    </div>
+  </section>
+</div>
+
+<script>
+  // Ключи localStorage
+  const LS_KEYS = {
+    achievements: 'achievementsState_v1',
+    pastScore: 'pastScore_v1',
+    storedDate: 'storedDate_v1',
+    wins: 'endOfDay_wins_v1',
+    power: 'endOfDay_power_v1',
+    tomorrow: 'endOfDay_tomorrow_v1',
+    customHtmlPrefix: 'customHtml_'
+  };
+
+  function getTodayDateKey() {
+    // Используем формат ГГГГ-ММ-ДД для надёжного сравнения
+    const d = new Date();
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  function formatHumanDate() {
+    const d = new Date();
+    return d.toLocaleDateString('ru-RU', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long'
+    });
+  }
+
+  function loadAchievementsState() {
+    try {
+      const raw = localStorage.getItem(LS_KEYS.achievements);
+      if (!raw) return {};
+      return JSON.parse(raw) || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveAchievementsState() {
+    const checkboxes = document.querySelectorAll('input.achievement[type="checkbox"]');
+    const state = {};
+    checkboxes.forEach(cb => {
+      if (cb.id) {
+        state[cb.id] = cb.checked;
+      }
+    });
+    localStorage.setItem(LS_KEYS.achievements, JSON.stringify(state));
+  }
+
+  function loadPastScore() {
+    const raw = localStorage.getItem(LS_KEYS.pastScore);
+    const n = parseInt(raw, 10);
+    return isNaN(n) ? 0 : n;
+  }
+
+  function savePastScore(val) {
+    localStorage.setItem(LS_KEYS.pastScore, String(val));
+  }
+
+  function computeTodayScore() {
+    const checkboxes = document.querySelectorAll('input.achievement[type="checkbox"]');
+    let count = 0;
+    checkboxes.forEach(cb => {
+      if (cb.checked) count++;
+    });
+    return count;
+  }
+
+  function updateScoresDisplay() {
+    const todayScore = computeTodayScore();
+    const pastScore = loadPastScore();
+    const total = pastScore + todayScore;
+    document.getElementById('today-score').textContent = todayScore;
+    document.getElementById('total-score').textContent = total;
+  }
+
+  function attachCheckboxListeners() {
+    const checkboxes = document.querySelectorAll('input.achievement[type="checkbox"]');
+    checkboxes.forEach(cb => {
+      cb.removeEventListener('change', onCheckboxChange); // на всякий случай
+      cb.addEventListener('change', onCheckboxChange);
+    });
+  }
+
+  function onCheckboxChange() {
+    saveAchievementsState();
+    updateScoresDisplay();
+  }
+
+  function saveCustomLists() {
+    const lists = document.querySelectorAll('.custom-list');
+    lists.forEach(list => {
+      const section = list.getAttribute('data-section');
+      if (!section) return;
+      const key = LS_KEYS.customHtmlPrefix + section;
+      localStorage.setItem(key, list.innerHTML);
+    });
+  }
+
+  function loadCustomLists() {
+    const lists = document.querySelectorAll('.custom-list');
+    lists.forEach(list => {
+      const section = list.getAttribute('data-section');
+      if (!section) return;
+      const key = LS_KEYS.customHtmlPrefix + section;
+      const html = localStorage.getItem(key);
+      if (html) {
+        list.innerHTML = html;
+      }
+    });
+  }
+
+  function addCustomAchievement(section, text) {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    const list = document.querySelector(`.custom-list[data-section="${section}"]`);
+    if (!list) return;
+
+    const id = `${section}-custom-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+
+    const label = document.createElement('label');
+    label.className = 'achievement-label';
+
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.className = 'achievement';
+    cb.id = id;
+
+    cb.addEventListener('change', onCheckboxChange);
+
+    label.appendChild(cb);
+    label.appendChild(document.createTextNode(' ' + trimmed));
+    list.appendChild(label);
+
+    saveCustomLists();
+    saveAchievementsState();
+    updateScoresDisplay();
+  }
+
+  function setupCustomAddButtons() {
+    const buttons = document.querySelectorAll('.add-custom-btn');
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const section = btn.getAttribute('data-section');
+        const input = document.getElementById(section + '-custom-input');
+        if (!input) return;
+        const text = input.value;
+        if (!text.trim()) return;
+        addCustomAchievement(section, text);
+        input.value = '';
+      });
+    });
+  }
+
+  function saveEndOfDayFields() {
+    localStorage.setItem(LS_KEYS.wins, document.getElementById('wins-text').value || '');
+    localStorage.setItem(LS_KEYS.power, document.getElementById('power-text').value || '');
+    localStorage.setItem(LS_KEYS.tomorrow, document.getElementById('tomorrow-text').value || '');
+  }
+
+  function loadEndOfDayFields() {
+    const wins = localStorage.getItem(LS_KEYS.wins) || '';
+    const power = localStorage.getItem(LS_KEYS.power) || '';
+    const tomorrow = localStorage.getItem(LS_KEYS.tomorrow) || '';
+    document.getElementById('wins-text').value = wins;
+    document.getElementById('power-text').value = power;
+    document.getElementById('tomorrow-text').value = tomorrow;
+  }
+
+  function clearEndOfDayFields() {
+    document.getElementById('wins-text').value = '';
+    document.getElementById('power-text').value = '';
+    document.getElementById('tomorrow-text').value = '';
+    saveEndOfDayFields();
+  }
+
+  function startNewDay() {
+    // Добавляем текущий today's score в pastScore
+    const todayScore = computeTodayScore();
+    let past = loadPastScore();
+    past += todayScore;
+    savePastScore(past);
+
+    // Сбрасываем чекбоксы
+    const checkboxes = document.querySelectorAll('input.achievement[type="checkbox"]');
+    checkboxes.forEach(cb => {
+      cb.checked = false;
+    });
+
+    // Сбрасываем состояние ачивок
+    saveAchievementsState();
+
+    // Сбрасываем текстовые поля итогов дня
+    clearEndOfDayFields();
+
+    // Обновляем дату
+    const todayKey = getTodayDateKey();
+    localStorage.setItem(LS_KEYS.storedDate, todayKey);
+
+    updateScoresDisplay();
+  }
+
+  function checkDateRollover() {
+    const currentKey = getTodayDateKey();
+    let storedKey = localStorage.getItem(LS_KEYS.storedDate);
+
+    if (!storedKey) {
+      localStorage.setItem(LS_KEYS.storedDate, currentKey);
+      return;
+    }
+
+    if (storedKey !== currentKey) {
+      // Новый день: выполнить то же, что и startNewDay,
+      // но учитывая старые чекбоксы
+      const todayScoreBeforeReset = computeTodayScore();
+      let past = loadPastScore();
+      past += todayScoreBeforeReset;
+      savePastScore(past);
+
+      const checkboxes = document.querySelectorAll('input.achievement[type="checkbox"]');
+      checkboxes.forEach(cb => {
+        cb.checked = false;
+      });
+      saveAchievementsState();
+      clearEndOfDayFields();
+
+      localStorage.setItem(LS_KEYS.storedDate, currentKey);
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    // Дата
+    document.getElementById('current-date').textContent = formatHumanDate();
+
+    // Загружаем кастомные списки (создаст чекбоксы из сохранённого HTML)
+    loadCustomLists();
+
+    // Навешиваем обработчики на добавление кастомных ачивок
+    setupCustomAddButtons();
+
+    // Навешиваем обработчики на чекбоксы
+    attachCheckboxListeners();
+
+    // Применяем сохранённое состояние галочек
+    const state = loadAchievementsState();
+    Object.keys(state).forEach(id => {
+      const cb = document.getElementById(id);
+      if (cb && cb.type === 'checkbox') {
+        cb.checked = !!state[id];
+      }
+    });
+
+    // Проверяем смену дня (авто-новый день)
+    checkDateRollover();
+
+    // Обновляем счётчики
+    updateScoresDisplay();
+
+    // Загружаем поля "итогов дня"
+    loadEndOfDayFields();
+
+    // Сохраняем поля при изменении
+    document.getElementById('wins-text').addEventListener('input', saveEndOfDayFields);
+    document.getElementById('power-text').addEventListener('input', saveEndOfDayFields);
+    document.getElementById('tomorrow-text').addEventListener('input', saveEndOfDayFields);
+
+    // Кнопка "Новый день"
+    document.getElementById('new-day-btn').addEventListener('click', () => {
+      if (confirm('Начать новый день? Текущие галочки и итоги дня будут сброшены, очки добавятся в общий счёт.')) {
+        startNewDay();
+      }
+    });
+  });
+</script>
+</body>
+</html>
